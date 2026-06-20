@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="product-detail__info">
                     <span class="product-detail__category">${escapeHTML(product.category)}</span>
                     <h1 class="product-detail__name">${escapeHTML(product.name)}</h1>
-                    <p class="product-detail__price">$${product.price.toFixed(2)}</p>
+                    <p class="product-detail__price">₹${product.price.toFixed(2)}</p>
 
                     <div class="product-detail__stock ${isOutOfStock ? 'out-of-stock' : 'in-stock'}">
                         ${isOutOfStock ? '❌ Out of Stock' : `✅ In Stock (${product.stock} available)`}

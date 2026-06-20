@@ -2,6 +2,11 @@
  * ShopVerse E-Commerce Checkout Page Script
  */
 
+// State to hold configured payment details
+let cardDetails = null;
+let upiDetails = null;
+let lastSelectedPaymentMethod = 'Cash on Delivery';
+
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Guard route: redirect to login if not authenticated
     if (!window.authUtils?.isLoggedIn()) {
@@ -26,6 +31,199 @@ document.addEventListener('DOMContentLoaded', () => {
     if (checkoutForm) {
         checkoutForm.addEventListener('submit', handleCheckoutSubmit);
     }
+
+    // 5. Setup Payment Modals and Toggle logic
+    const paymentContainer = document.getElementById('payment-details-container');
+    const cardSummary = document.getElementById('card-summary');
+    const upiSummary = document.getElementById('upi-summary');
+    const paymentRadios = document.querySelectorAll('input[name="paymentMethod"]');
+    
+    const cardModal = document.getElementById('card-modal');
+    const upiModal = document.getElementById('upi-modal');
+    
+    const cardModalForm = document.getElementById('card-modal-form');
+    const upiModalForm = document.getElementById('upi-modal-form');
+    
+    const cardModalCancel = document.getElementById('card-modal-cancel');
+    const upiModalCancel = document.getElementById('upi-modal-cancel');
+
+    // Input formatting/restrictions
+    const cardNumInput = document.getElementById('modalCardNumber');
+    const cardExpiryInput = document.getElementById('modalCardExpiry');
+    const cardCvvInput = document.getElementById('modalCardCvv');
+
+    if (cardNumInput) {
+        cardNumInput.addEventListener('input', (e) => {
+            let val = e.target.value.replace(/\D/g, '');
+            let formatted = '';
+            for (let i = 0; i < val.length && i < 16; i++) {
+                if (i > 0 && i % 4 === 0) {
+                    formatted += ' ';
+                }
+                formatted += val[i];
+            }
+            e.target.value = formatted;
+        });
+    }
+
+    if (cardExpiryInput) {
+        cardExpiryInput.addEventListener('input', (e) => {
+            let val = e.target.value.replace(/\D/g, '');
+            if (val.length > 2) {
+                e.target.value = val.slice(0, 2) + '/' + val.slice(2, 4);
+            } else {
+                e.target.value = val;
+            }
+        });
+    }
+
+    if (cardCvvInput) {
+        cardCvvInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3);
+        });
+    }
+
+    // Modal forms submission handlers
+    if (cardModalForm) {
+        cardModalForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const num = cardNumInput.value.trim();
+            const expiry = cardExpiryInput.value.trim();
+            const cvv = cardCvvInput.value.trim();
+
+            if (num.replace(/\s/g, '').length !== 16) {
+                window.showToast?.('Card Number must be 16 digits', 'error');
+                return;
+            }
+            if (!/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(expiry)) {
+                window.showToast?.('Expiry Date must be in MM/YY format', 'error');
+                return;
+            }
+            if (cvv.length !== 3) {
+                window.showToast?.('CVV must be 3 digits', 'error');
+                return;
+            }
+
+            cardDetails = { num, expiry, cvv };
+            document.getElementById('card-summary-text').textContent = `Card ending in **** ${num.slice(-4)}`;
+            
+            // Show summary block
+            paymentContainer.style.display = 'block';
+            cardSummary.style.display = 'flex';
+            upiSummary.style.display = 'none';
+            lastSelectedPaymentMethod = 'Card Payment';
+            
+            cardModal.classList.remove('active');
+        });
+    }
+
+    if (upiModalForm) {
+        upiModalForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const upiIdVal = document.getElementById('modalUpiId').value.trim();
+
+            if (!/^[\w.-]+@[\w.-]+$/.test(upiIdVal)) {
+                window.showToast?.('Please enter a valid UPI ID (e.g. username@upi)', 'error');
+                return;
+            }
+
+            upiDetails = { upiId: upiIdVal };
+            document.getElementById('upi-summary-text').textContent = upiIdVal;
+
+            // Show summary block
+            paymentContainer.style.display = 'block';
+            cardSummary.style.display = 'none';
+            upiSummary.style.display = 'flex';
+            lastSelectedPaymentMethod = 'UPI Payment';
+
+            upiModal.classList.remove('active');
+        });
+    }
+
+    // Modal Cancel handlers
+    const resetRadioSelection = () => {
+        paymentRadios.forEach(radio => {
+            radio.checked = (radio.value === lastSelectedPaymentMethod);
+        });
+        
+        // Hide/show details summary container appropriately
+        if (lastSelectedPaymentMethod === 'Cash on Delivery') {
+            paymentContainer.style.display = 'none';
+            cardSummary.style.display = 'none';
+            upiSummary.style.display = 'none';
+        } else if (lastSelectedPaymentMethod === 'Card Payment') {
+            paymentContainer.style.display = 'block';
+            cardSummary.style.display = 'flex';
+            upiSummary.style.display = 'none';
+        } else if (lastSelectedPaymentMethod === 'UPI Payment') {
+            paymentContainer.style.display = 'block';
+            cardSummary.style.display = 'none';
+            upiSummary.style.display = 'flex';
+        }
+    };
+
+    if (cardModalCancel) {
+        cardModalCancel.addEventListener('click', () => {
+            cardModal.classList.remove('active');
+            resetRadioSelection();
+        });
+    }
+
+    if (upiModalCancel) {
+        upiModalCancel.addEventListener('click', () => {
+            upiModal.classList.remove('active');
+            resetRadioSelection();
+        });
+    }
+
+    // Edit button click handlers
+    const editCardBtn = document.getElementById('edit-card-btn');
+    if (editCardBtn) {
+        editCardBtn.addEventListener('click', () => {
+            cardModal.classList.add('active');
+        });
+    }
+
+    const editUpiBtn = document.getElementById('edit-upi-btn');
+    if (editUpiBtn) {
+        editUpiBtn.addEventListener('click', () => {
+            upiModal.classList.add('active');
+        });
+    }
+
+    // Radio change handler to trigger modals
+    paymentRadios.forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const method = e.target.value;
+            if (method === 'Card Payment') {
+                if (!cardDetails) {
+                    cardModal.classList.add('active');
+                } else {
+                    // Already configured
+                    paymentContainer.style.display = 'block';
+                    cardSummary.style.display = 'flex';
+                    upiSummary.style.display = 'none';
+                    lastSelectedPaymentMethod = 'Card Payment';
+                }
+            } else if (method === 'UPI Payment') {
+                if (!upiDetails) {
+                    upiModal.classList.add('active');
+                } else {
+                    // Already configured
+                    paymentContainer.style.display = 'block';
+                    cardSummary.style.display = 'none';
+                    upiSummary.style.display = 'flex';
+                    lastSelectedPaymentMethod = 'UPI Payment';
+                }
+            } else {
+                // COD
+                paymentContainer.style.display = 'none';
+                cardSummary.style.display = 'none';
+                upiSummary.style.display = 'none';
+                lastSelectedPaymentMethod = 'Cash on Delivery';
+            }
+        });
+    });
 });
 
 /**
@@ -36,7 +234,7 @@ function renderOrderSummary(cart) {
     if (!summaryContainer) return;
 
     const subtotal = window.cartUtils?.getCartTotal() || 0;
-    const shipping = subtotal > 150 ? 0 : 9.99;
+    const shipping = subtotal > 999 ? 0 : 99;
     const grandTotal = subtotal + shipping;
 
     let summaryHTML = `
@@ -52,7 +250,7 @@ function renderOrderSummary(cart) {
                     <span class="checkout-item-name">${escapeHTML(item.name)}</span>
                     <span class="checkout-item-qty">x${item.quantity}</span>
                 </div>
-                <span class="checkout-item-price">$${(item.price * item.quantity).toFixed(2)}</span>
+                <span class="checkout-item-price">₹${(item.price * item.quantity).toFixed(2)}</span>
             </div>
         `;
     });
@@ -64,19 +262,19 @@ function renderOrderSummary(cart) {
             
             <div class="summary-row">
                 <span>Subtotal</span>
-                <span>$${subtotal.toFixed(2)}</span>
+                <span>₹${subtotal.toFixed(2)}</span>
             </div>
             
             <div class="summary-row">
                 <span>Shipping</span>
-                <span>${shipping === 0 ? '<span class="free-text">FREE</span>' : `$${shipping.toFixed(2)}`}</span>
+                <span>${shipping === 0 ? '<span class="free-text">FREE</span>' : `₹${shipping.toFixed(2)}`}</span>
             </div>
             
             <div class="summary-divider"></div>
             
             <div class="summary-row grand-total-row">
                 <span>Total Amount</span>
-                <span class="grand-total-amount">$${grandTotal.toFixed(2)}</span>
+                <span class="grand-total-amount">₹${grandTotal.toFixed(2)}</span>
             </div>
         </div>
     `;
@@ -107,9 +305,37 @@ async function handleCheckoutSubmit(e) {
         return;
     }
 
+    // Extract payment method value
+    const paymentMethodActive = document.querySelector('input[name="paymentMethod"]:checked');
+    const paymentMethod = paymentMethodActive ? paymentMethodActive.value : 'Cash on Delivery';
+
+    let paymentDetails = {};
+
+    if (paymentMethod === 'Card Payment') {
+        if (!cardDetails) {
+            window.showToast?.('Please configure your Card details', 'error');
+            document.getElementById('card-modal').classList.add('active');
+            return;
+        }
+        paymentDetails = {
+            cardNumber: cardDetails.num,
+            cardExpiry: cardDetails.expiry,
+            cardCvv: cardDetails.cvv
+        };
+    } else if (paymentMethod === 'UPI Payment') {
+        if (!upiDetails) {
+            window.showToast?.('Please enter your UPI ID', 'error');
+            document.getElementById('upi-modal').classList.add('active');
+            return;
+        }
+        paymentDetails = {
+            upiId: upiDetails.upiId
+        };
+    }
+
     const cart = window.cartUtils?.getCart() || [];
     const subtotal = window.cartUtils?.getCartTotal() || 0;
-    const shipping = subtotal > 150 ? 0 : 9.99;
+    const shipping = subtotal > 999 ? 0 : 99;
     const totalAmount = subtotal + shipping;
 
     // Build data matching backend Order Schema
@@ -128,6 +354,8 @@ async function handleCheckoutSubmit(e) {
             zipCode,
             phone
         },
+        paymentMethod,
+        paymentDetails,
         totalAmount
     };
 
@@ -181,7 +409,7 @@ function showSuccessModal(order) {
 
     // Populate modal values
     document.getElementById('modal-order-id').textContent = order._id || 'N/A';
-    document.getElementById('modal-total-amount').textContent = `$${order.totalAmount.toFixed(2)}`;
+    document.getElementById('modal-total-amount').textContent = `₹${order.totalAmount.toFixed(2)}`;
     
     const address = order.shippingAddress;
     document.getElementById('modal-shipping-details').innerHTML = `
@@ -192,13 +420,13 @@ function showSuccessModal(order) {
     `;
 
     // Display modal
-    modal.classList.add('show');
+    modal.classList.add('active');
 
     // Attach click handler for closing modal/redirecting
     const continueBtn = document.getElementById('continue-shopping-btn');
     if (continueBtn) {
         continueBtn.addEventListener('click', () => {
-            modal.classList.remove('show');
+            modal.classList.remove('active');
             window.location.href = 'products.html';
         });
     }

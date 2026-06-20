@@ -59,6 +59,19 @@ const orderSchema = new mongoose.Schema({
     required: [true, 'Order must have a total amount'],
   },
 
+  paymentMethod: {
+    type: String,
+    enum: ['Cash on Delivery', 'Card Payment', 'UPI Payment'],
+    default: 'Cash on Delivery',
+  },
+
+  paymentDetails: {
+    cardNumber: String,
+    cardExpiry: String,
+    cardCvv: String,
+    upiId: String
+  },
+
   // Current status of the order
   // Can only be one of the three defined values
   status: {

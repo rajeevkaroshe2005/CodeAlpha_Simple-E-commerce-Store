@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <div class="product-card__info">
                     <h3 class="product-card__name">${escapeHTML(product.name)}</h3>
-                    <p class="product-card__price">$${product.price.toFixed(2)}</p>
+                    <p class="product-card__price">₹${product.price.toFixed(2)}</p>
                     <p class="product-card__desc">${escapeHTML(product.description)}</p>
                     <div class="product-card__actions">
                         <a href="product.html?id=${product._id}" class="btn btn-secondary btn-sm">Details</a>

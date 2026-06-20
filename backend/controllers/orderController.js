@@ -15,7 +15,8 @@ const Order = require('../models/Order');
 // =============================================================
 const placeOrder = async (req, res) => {
   try {
-    const { items, shippingAddress } = req.body;
+    console.log('Order Request Body:', JSON.stringify(req.body, null, 2));
+    const { items, shippingAddress, paymentMethod, paymentDetails } = req.body;
 
     // Validate that items are provided and the array is not empty
     if (!items || items.length === 0) {
@@ -36,6 +37,8 @@ const placeOrder = async (req, res) => {
       user: req.user._id,
       items,
       shippingAddress,
+      paymentMethod,
+      paymentDetails,
       totalAmount,
     });
 

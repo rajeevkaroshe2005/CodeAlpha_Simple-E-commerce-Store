@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
  * Loads cart from localStorage and renders it to the DOM
  */
 function renderCart() {
-    const cartContainer = document.getElementById('cart-container');
+    const cartContainer = document.getElementById('cart-items');
     const cartSummary = document.getElementById('cart-summary');
     if (!cartContainer) return;
 
@@ -43,34 +43,32 @@ function renderCart() {
         itemsHTML += `
             <div class="cart-item fadeInUp" data-id="${item.id}">
                 <!-- Product Thumbnail -->
-                <div class="cart-item-image">
+                <div class="cart-item__image">
                     <img src="${item.image}" alt="${escapeHTML(item.name)}">
                 </div>
 
                 <!-- Product Title and details -->
-                <div class="cart-item-details">
-                    <h3 class="cart-item-name"><a href="product.html?id=${item.id}">${escapeHTML(item.name)}</a></h3>
-                    <span class="cart-item-unit-price">$${item.price.toFixed(2)} each</span>
+                <div class="cart-item__info">
+                    <h3 class="cart-item__name"><a href="product.html?id=${item.id}">${escapeHTML(item.name)}</a></h3>
+                    <span class="cart-item__unit-price">₹${item.price.toFixed(2)} each</span>
                 </div>
 
                 <!-- Quantity Adjuster -->
-                <div class="cart-item-qty">
-                    <div class="quantity-selector">
-                        <button class="qty-btn dec-qty-btn" data-id="${item.id}">−</button>
-                        <input type="number" class="qty-input" value="${item.quantity}" readonly>
-                        <button class="qty-btn inc-qty-btn" data-id="${item.id}">+</button>
-                    </div>
+                <div class="cart-item__qty">
+                    <button class="qty-btn dec-qty-btn" data-id="${item.id}">−</button>
+                    <input type="number" class="qty-num" value="${item.quantity}" readonly>
+                    <button class="qty-btn inc-qty-btn" data-id="${item.id}">+</button>
                 </div>
 
                 <!-- Line Total -->
-                <div class="cart-item-total">
-                    $${itemTotal.toFixed(2)}
+                <div class="cart-item__total">
+                    ₹${itemTotal.toFixed(2)}
                 </div>
 
                 <!-- Remove Button -->
-                <div class="cart-item-remove">
-                    <button class="remove-btn" data-id="${item.id}" aria-label="Remove item">🗑️</button>
-                </div>
+                <button class="cart-item__remove" data-id="${item.id}" aria-label="Remove item">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                </button>
             </div>
         `;
     });
@@ -93,7 +91,7 @@ function renderSummary() {
     if (!cartSummary) return;
 
     const subtotal = window.cartUtils?.getCartTotal() || 0;
-    const shipping = subtotal > 150 || subtotal === 0 ? 0 : 9.99;
+    const shipping = subtotal > 999 || subtotal === 0 ? 0 : 99;
     const grandTotal = subtotal + shipping;
 
     cartSummary.innerHTML = `
@@ -102,19 +100,19 @@ function renderSummary() {
             
             <div class="summary-row">
                 <span>Subtotal</span>
-                <span>$${subtotal.toFixed(2)}</span>
+                <span>₹${subtotal.toFixed(2)}</span>
             </div>
             
             <div class="summary-row">
                 <span>Shipping</span>
-                <span>${shipping === 0 ? '<span class="free-text">FREE</span>' : `$${shipping.toFixed(2)}`}</span>
+                <span>${shipping === 0 ? '<span class="free-text">FREE</span>' : `₹${shipping.toFixed(2)}`}</span>
             </div>
             
             <div class="summary-divider"></div>
             
             <div class="summary-row grand-total-row">
                 <span>Total</span>
-                <span class="grand-total-amount">$${grandTotal.toFixed(2)}</span>
+                <span class="grand-total-amount">₹${grandTotal.toFixed(2)}</span>
             </div>
             
             <button class="btn btn-primary btn-lg checkout-btn" id="proceed-checkout-btn">
@@ -122,7 +120,7 @@ function renderSummary() {
             </button>
             
             <p class="shipping-info-text">
-                ${subtotal > 150 ? '🎉 Free shipping applied to this order!' : 'Add $150 or more for FREE shipping (current order: $' + subtotal.toFixed(2) + ')'}
+                ${subtotal > 999 ? '🎉 Free shipping applied to this order!' : 'Add ₹999 or more for FREE shipping (current order: ₹' + subtotal.toFixed(2) + ')'}
             </p>
         </div>
     `;
@@ -135,7 +133,7 @@ function attachEventListeners() {
     // Quantity decrement
     document.querySelectorAll('.dec-qty-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const id = e.target.getAttribute('data-id');
+            const id = e.currentTarget.getAttribute('data-id');
             const cart = window.cartUtils?.getCart() || [];
             const item = cart.find(i => i.id === id);
             if (item && window.cartUtils) {
@@ -148,7 +146,7 @@ function attachEventListeners() {
     // Quantity increment
     document.querySelectorAll('.inc-qty-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const id = e.target.getAttribute('data-id');
+            const id = e.currentTarget.getAttribute('data-id');
             const cart = window.cartUtils?.getCart() || [];
             const item = cart.find(i => i.id === id);
             if (item && window.cartUtils) {
@@ -159,9 +157,9 @@ function attachEventListeners() {
     });
 
     // Remove item
-    document.querySelectorAll('.remove-btn').forEach(btn => {
+    document.querySelectorAll('.cart-item__remove').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const id = e.target.getAttribute('data-id');
+            const id = e.currentTarget.getAttribute('data-id');
             if (window.cartUtils) {
                 window.cartUtils.removeFromCart(id);
                 renderCart();
